@@ -1,12 +1,19 @@
 all: starklag editor
 
-starklag: starklag.cpp stats.cpp organism.cpp dna.cpp
-	g++ -std=c++17 $< -o $@
+starklag: starklag.o
+	g++ -std=c++17 $< -o $@ -lSista
 
-editor: editor.cpp starklag.cpp stats.cpp organism.cpp dna.cpp
-	g++ -std=c++17 $< -o $@
+starklag.o: starklag.cpp stats.cpp organism.cpp dna.cpp
+	g++ -c $< -lSista
+
+editor: editor.o
+	g++ -std=c++17 $< -o $@ -lSista
+
+editor.o: editor.cpp starklag.cpp stats.cpp organism.cpp dna.cpp
+	g++ -c $< -lSista
 
 clean:
-	rm -f starklag editor
+	rm -f starklag starklag.o
+	rm -f editor editor.o
 
 .PHONY: clean all
