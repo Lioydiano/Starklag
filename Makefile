@@ -6,12 +6,11 @@ LDLIBS += -lSista
 ifeq ($(OS),Windows_NT)
 EXEEXT := .exe
 PREFIX ?= C:/Program Files/Starklag
-MKDIR_P ?= mkdir
 else
 EXEEXT :=
 PREFIX ?= /usr/local
-MKDIR_P ?= mkdir -p
 endif
+MKDIR_P ?= mkdir -p
 
 prefix ?= $(PREFIX)
 exec_prefix ?= $(prefix)
@@ -58,17 +57,10 @@ $(foreach program,$(PROGRAMS),$(eval $(call PROGRAM_template,$(program))))
 
 -include $(DEPS)
 
-ifeq ($(OS),Windows_NT)
 install: all
-	if not exist "$(bindir)" mkdir "$(bindir)"
-	copy /Y "starklag$(EXEEXT)" "$(bindir)/starklag$(EXEEXT)"
-	copy /Y "editor$(EXEEXT)" "$(bindir)/starklag-editor$(EXEEXT)"
-else
-install: all
-	$(INSTALL) -d $(DESTDIR)$(bindir)
-	$(INSTALL) -m 755 starklag $(DESTDIR)$(bindir)/starklag
-	$(INSTALL) -m 755 editor $(DESTDIR)$(bindir)/starklag-editor
-endif
+	$(INSTALL) -d "$(DESTDIR)$(bindir)"
+	$(INSTALL) -m 755 "starklag$(EXEEXT)" "$(DESTDIR)$(bindir)/starklag$(EXEEXT)"
+	$(INSTALL) -m 755 "editor$(EXEEXT)" "$(DESTDIR)$(bindir)/starklag-editor$(EXEEXT)"
 
 clean:
 	rm -f $(PROGRAM_TARGETS) $(OBJECTS) $(DEPS) build/*.o build/*.d
