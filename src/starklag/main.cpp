@@ -95,10 +95,13 @@ int main(int argc, char* argv[]) {
         for (int i = 0; i < 26; i++) {
             Organism* organism;
             char symbol = 'A' + i;
-            sista::Coordinates coordinates(
-                (short unsigned)(random_engine() % 30),
-                (short unsigned)(random_engine() % 50)
-            );
+            sista::Coordinates coordinates;
+            do {
+                coordinates = sista::Coordinates(
+                    (short unsigned)(random_engine() % 30),
+                    (short unsigned)(random_engine() % 50)
+                );
+            } while (field_.getPawn(coordinates) != nullptr);
             sista::ForegroundColor foreground_color = (sista::ForegroundColor)((random_engine() + rand()) % 8 + 30);
             sista::BackgroundColor background_color = (sista::BackgroundColor)((random_engine() + rand()) % 8 + 40);
             if ((int)foreground_color == (int)background_color - 10) {
