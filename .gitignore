@@ -38,4 +38,7 @@ demo/*/*
 # Textual output files in the root directory
 *.txt
 
+# Executables
 starklag
+editor
+*.exe
