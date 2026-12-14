@@ -36,10 +36,16 @@ git clone https://github.com/Lioydiano/Starklag
 
 ### Compilation
 
-You only need to compile the `starklag.cpp` file using `g++` with the `-std=c++17` flag.
+Build both the simulator and editor with `make`:
 
 ```bash
-g++ -std=c++17 starklag.cpp -o starklag
+make
+```
+
+On macOS, if Sista is installed outside `/usr/local/lib`, pass its library directory:
+
+```bash
+make SISTA_LIBDIR=/path/to/sista/lib
 ```
 
 ## Usage
