@@ -51,11 +51,30 @@ Build both the simulator and editor with `make`:
 make
 ```
 
+On Windows, the Makefile targets GNU `g++` and GNU Make, not MSVC. Use a GCC environment such as MSYS2/MinGW or Cygwin, and build Sista with the same toolchain.
+
 On macOS, if Sista is installed outside `/usr/local/lib`, pass its library directory:
 
 ```bash
 make SISTA_LIBDIR=/path/to/sista/lib
 ```
+
+Install with:
+
+```bash
+sudo make install
+```
+
+On macOS and Linux, this installs `starklag` and `starklag-editor` to `/usr/local/bin`.
+
+On Windows, it installs `starklag.exe` and `starklag-editor.exe` to `C:/Program Files/Starklag/bin`. Installing to `Program Files` may require an elevated shell.
+
+Set `prefix=/path` to choose another install location. On macOS and Linux, use `DESTDIR=/path` to stage the installation.
+
+```bash
+sudo make uninstall
+```
+*To remove starklag executables*
 
 ## Usage
 

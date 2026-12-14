@@ -1,5 +1,10 @@
 #include "organism.hpp"
-#include "dna.cpp"
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
+#include <random>
+#include <utility>
 #include <memory>
 #include <random>
 #include <chrono>

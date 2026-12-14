@@ -37,8 +37,9 @@ demo/*/*
 
 # Textual output files in the root directory
 *.txt
+!requirements.txt
 
 # Executables
-starklag
-editor
+/starklag
+/editor
 *.exe

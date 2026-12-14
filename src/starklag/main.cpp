@@ -1,5 +1,10 @@
-#include "stats.cpp"
+#include "stats.hpp"
+#include "organism.hpp"
+#include <algorithm>
+#include <cstdlib>
+#include <iostream>
 #include <memory>
+#include <string>
 #include <string.h>
 #include <thread>
 #ifdef _WIN32

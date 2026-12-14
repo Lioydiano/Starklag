@@ -1,5 +1,9 @@
-#include "organism.cpp"
+#include "organism.hpp"
+#include <algorithm>
+#include <cstdlib>
+#include <iostream>
 #include <memory>
+#include <string>
 #include <type_traits>
 #ifdef _WIN32
     #include <windows.h>
