@@ -57,6 +57,14 @@ On macOS, if Sista is installed outside `/usr/local/lib`, pass its library direc
 make SISTA_LIBDIR=/path/to/sista/lib
 ```
 
+Install to `/usr/local/bin` with...
+
+```bash
+make install
+```
+
+The executables are named `starklag` and `starklag-editor`. Set `prefix=/path` to change the install prefix, or `DESTDIR=/path` to stage the installation.
+
 ## Usage
 
 ### Folder structure
