@@ -2,6 +2,7 @@
 #include "organism.hpp"
 #include <algorithm>
 #include <cstdlib>
+#include <iomanip>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -262,41 +263,75 @@ int main(int argc, char* argv[]) {
                 sista::resetAnsi();
                 field->print(border);
             #endif
-            for (int o = 0; o < (int)(Organism::organisms.size()); o++) {
-                void* organism_;
-                if (o > 100) {
-                    organism_ = Organism::organisms.back();
-                } else
-                    organism_ = Organism::organisms[o];
-                if (organism_ == nullptr) {
+            constexpr std::size_t max_listed_organisms = 28;
+            const std::size_t population_size = Organism::organisms.size();
+            const std::size_t listed_count = std::min(population_size, max_listed_organisms);
+            cursor.goTo({0, 54});
+            std::cout << "Organisms: " << population_size;
+            if (population_size > max_listed_organisms) {
+                std::cout << " (first 14 and last 14 shown)";
+            }
+            cursor.goTo({1, 54});
+            std::cout << std::right << std::setw(6) << "ID" << "  "
+                      << std::left << std::setw(3) << "Sym"
+                      << std::right << std::setw(5) << "Age"
+                      << std::setw(5) << "HP"
+                      << std::setw(6) << "Left" << "  "
+                      << std::left << std::setw(37) << "DNA" << "  Position";
+
+            std::vector<std::size_t> organism_indices;
+            if (population_size <= max_listed_organisms) {
+                for (std::size_t i = 0; i < population_size; ++i) {
+                    organism_indices.push_back(i);
+                }
+            } else {
+                for (std::size_t i = 0; i < max_listed_organisms / 2; ++i) {
+                    organism_indices.push_back(i);
+                }
+                for (std::size_t i = population_size - max_listed_organisms / 2; i < population_size; ++i) {
+                    organism_indices.push_back(i);
+                }
+            }
+
+            std::size_t displayed_organisms = 0;
+            for (std::size_t organism_index : organism_indices) {
+                Organism* organism = Organism::organisms[organism_index];
+                if (organism == nullptr || isDead(organism)) {
                     continue;
                 }
-                Organism* organism = (Organism*)organism_;
-                if (isDead(organism)) {
-                    continue;
-                }
-                // Output atmosphere stats
-                cursor.goTo({31, 5});
-                std::cout << "Oxygen: " << globals::oxygen << "   ";
-                std::cout << "Carbon dioxide: " << globals::carbon_dioxide << "   ";
-                // Output organisms stats
-                cursor.goTo({(short unsigned)o, 54});
-                #if _WIN32
-                    sista::resetAnsi();
-                    char void_[90] = {' '};
-                    std::cout << void_;
-                    cursor.goTo({(short unsigned)o, 54});
-                #endif
-                std::cout << "Organism ";
+
+                cursor.goTo({static_cast<unsigned short>(displayed_organisms + 2), 54});
+                std::cout << std::right << std::setw(6) << organism->id << "  ";
                 organism->print();
                 sista::resetAnsi();
-                std::cout << " " << organism->id << " (" << organism->stats.age << "): " << organism->health << "hp, " << organism->left << " left,";
-                std::cout << " DNA: ";
-                organism->dna->printInline();
-                std::cout << " {" << organism->getCoordinates().y << ", " << organism->getCoordinates().x << "}   ";
-                if (o > 100)
-                    break; // Don't print all the organisms over each other
+                std::cout << "  " << std::right
+                          << std::setw(5) << organism->stats.age
+                          << std::setw(5) << organism->health
+                          << std::setw(6) << organism->left << "  ";
+                std::cout << '{';
+                for (std::size_t gene = 0; gene < organism->dna->alleles.size(); ++gene) {
+                    if (gene != 0) {
+                        std::cout << ':';
+                    }
+                    std::cout << std::setw(3) << organism->dna->alleles[gene]->value;
+                }
+                sista::Coordinates coordinates = organism->getCoordinates();
+                std::cout << "}  {" << coordinates.y << ", " << coordinates.x << "}";
+                displayed_organisms++;
             }
+
+            cursor.goTo({static_cast<unsigned short>(displayed_organisms + 2), 54});
+            std::cout << "DNA: ";
+            for (std::size_t gene = 0; gene < genes.size(); ++gene) {
+                if (gene != 0) {
+                    std::cout << ", ";
+                }
+                std::cout << gene_to_string.at(genes[gene]);
+            }
+
+            cursor.goTo({31, 5});
+            std::cout << "Oxygen: " << globals::oxygen << "   ";
+            std::cout << "Carbon dioxide: " << globals::carbon_dioxide << "   ";
             std::cout << std::flush;
             if (quit) {
                 break;
