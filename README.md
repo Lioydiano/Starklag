@@ -22,11 +22,11 @@ The simulator has been tested on `Linux` and `Windows`, is reported to work on `
 
 The only dependencies are the [`Sista`](https://github.com/FLAK-ZOSO/Sista) library and `matplotlib` for the plotting script.
 
-If you don't want to install Sista separately, use the `v0.9.x` branch, which includes the older Sista version in the repository. From your Starklag checkout, run:
+If you don't want to install Sista separately, use the `v0.x` branch, which includes the older Sista version in the repository. From your Starklag checkout, run:
 
 ```bash
 git fetch origin
-git switch v0.9.x
+git switch v0.x
 ```
 
 Then follow that branch's build instructions (i.e. `make`). To return to this branch, run `git switch main`.
