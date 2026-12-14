@@ -9,27 +9,37 @@ SISTA_LIBDIR ?= /usr/local/lib
 LDLIBS += -Wl,-rpath,$(SISTA_LIBDIR)
 endif
 
-OBJECTS := build/starklag.o build/editor.o
+PROGRAMS := starklag editor
+COMMON_SOURCES := $(wildcard src/common/*.cpp)
+PROGRAM_SOURCES := $(foreach program,$(PROGRAMS),$(wildcard src/$(program)/*.cpp))
+SOURCES := $(COMMON_SOURCES) $(PROGRAM_SOURCES)
+OBJECTS := $(patsubst src/%.cpp,build/%.o,$(SOURCES))
+COMMON_OBJECTS := $(patsubst src/%.cpp,build/%.o,$(COMMON_SOURCES))
 DEPS := $(OBJECTS:.o=.d)
+BUILD_DIRS := $(sort $(dir $(OBJECTS)))
 
-all: starklag editor
+all: $(PROGRAMS)
 
-build:
-	mkdir -p build
+build: $(BUILD_DIRS)
+
+$(BUILD_DIRS):
+	mkdir -p $@
 
 build/%.o: src/%.cpp | build
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MF $(@:.o=.d) -c $< -o $@
 
-starklag: build/starklag.o
-	$(CXX) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+define PROGRAM_template
+$(1)_SOURCES := $$(wildcard src/$(1)/*.cpp)
+$(1)_OBJECTS := $$(patsubst src/%.cpp,build/%.o,$$($(1)_SOURCES)) $$(COMMON_OBJECTS)
+$(1): $$($(1)_OBJECTS)
+	$$(CXX) $$(LDFLAGS) $$^ -o $$@ $$(LDLIBS)
+endef
 
-editor: build/editor.o
-	$(CXX) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+$(foreach program,$(PROGRAMS),$(eval $(call PROGRAM_template,$(program))))
 
 -include $(DEPS)
 
 clean:
-	rm -rf build
-	rm -f starklag editor
+	rm -f $(PROGRAMS) $(OBJECTS) $(DEPS) build/*.o build/*.d
 
 .PHONY: clean all

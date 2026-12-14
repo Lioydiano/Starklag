@@ -1,4 +1,9 @@
-#include "organism.cpp"
+#include "stats.hpp"
+#include "organism.hpp"
+#include <algorithm>
+#include <fstream>
+#include <unordered_map>
+#include <vector>
 
 
 std::ofstream dna_stats("dna-stats.txt", std::fstream::out | std::fstream::app);

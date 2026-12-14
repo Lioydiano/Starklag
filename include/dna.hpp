@@ -2,6 +2,8 @@
 #include <vector>
 #include <unordered_map>
 #include <random>
+#include <string>
+#include <fstream>
 
 
 enum Gene {
@@ -73,3 +75,5 @@ enum Breath {PHOTOAUTOTROPH=-2, ANAEROBIC=0, AEROBIC=1};
 extern std::unordered_map<Gene, int> default_allele_value;
 extern std::unordered_map<Gene, std::vector<int>> possible_random_allele_values;
 extern std::vector<Gene> genes;
+extern std::unordered_map<Gene, std::string> gene_to_string;
+extern std::unordered_map<Gene, std::unordered_map<int, std::string>> allele_to_string;

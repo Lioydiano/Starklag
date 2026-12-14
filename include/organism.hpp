@@ -68,3 +68,8 @@ extern std::bernoulli_distribution breeding_probability;
 extern std::bernoulli_distribution attack_probability;
 extern sista::Field* field;
 extern std::ofstream debug;
+
+namespace globals {
+    extern int oxygen;
+    extern int carbon_dioxide;
+}

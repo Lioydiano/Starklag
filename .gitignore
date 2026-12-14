@@ -40,6 +40,6 @@ demo/*/*
 !requirements.txt
 
 # Executables
-starklag
-editor
+/starklag
+/editor
 *.exe
