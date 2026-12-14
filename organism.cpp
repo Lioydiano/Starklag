@@ -62,37 +62,21 @@ Organism::~Organism() {
 void Organism::move() {
     std::bernoulli_distribution moving_probability(0.2*dna->genes.at(Gene::SPEED)->value);
     if (moving_probability(random_engine)) {
-        sista::Coordinates new_coordinates = coordinates;
-        bool found = false;
-        for (int _ = 0; _ < 4; _++) {
-            new_coordinates = coordinates;
-            switch (_) {
-                case 0: {
-                    new_coordinates.x++;
-                    break;
-                }
-                case 1: {
-                    new_coordinates.x--;
-                    break;
-                }
-                case 2: {
-                    new_coordinates.y++;
-                    break;
-                }
-                case 3: {
-                    new_coordinates.y--;
-                    break;
-                }
+        std::vector<sista::Coordinates> possible_moves;
+        for (const auto& [dx, dy] : std::vector<std::pair<int, int>>{
+                 {1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            sista::Coordinates candidate = coordinates;
+            candidate.x += dx;
+            candidate.y += dy;
+            if (!field->isOutOfBounds(candidate)) {
+                possible_moves.push_back(candidate);
             }
-            if (field->isOutOfBounds(new_coordinates) || new_coordinates == coordinates) {
-                continue;
-            }
-            found = true;
-            break;
         }
-        if (!found) {
+        if (possible_moves.empty()) {
             return;
         }
+        std::uniform_int_distribution<std::size_t> move_distribution(0, possible_moves.size() - 1);
+        sista::Coordinates new_coordinates = possible_moves[move_distribution(random_engine)];
         if (field->isOccupied(new_coordinates)) {
             Entity* other = nullptr;
             for (Food* food : Food::foods) {
