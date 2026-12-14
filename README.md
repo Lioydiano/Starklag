@@ -65,7 +65,7 @@ Install to `/usr/local/bin` with...
 make install
 ```
 
-The executables are named `starklag` and `starklag-editor`. Set `prefix=/path` to change the install prefix; on macOS and Linux, use `DESTDIR=/path` to stage the installation.
+The executables are named `starklag` and `starklag-editor`. Set `prefix=/path` to change the install prefix; on macOS and Linux, use `DESTDIR=/path` to stage the installation. Run `make uninstall` with the same prefix to remove them.
 
 ## Usage
 

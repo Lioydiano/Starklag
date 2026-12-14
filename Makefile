@@ -62,7 +62,10 @@ install: all
 	$(INSTALL) -m 755 "starklag$(EXEEXT)" "$(DESTDIR)$(bindir)/starklag$(EXEEXT)"
 	$(INSTALL) -m 755 "editor$(EXEEXT)" "$(DESTDIR)$(bindir)/starklag-editor$(EXEEXT)"
 
+uninstall:
+	$(RM) "$(DESTDIR)$(bindir)/starklag$(EXEEXT)" "$(DESTDIR)$(bindir)/starklag-editor$(EXEEXT)"
+
 clean:
 	rm -f $(PROGRAM_TARGETS) $(OBJECTS) $(DEPS) build/*.o build/*.d
 
-.PHONY: all install clean
+.PHONY: all install uninstall clean
