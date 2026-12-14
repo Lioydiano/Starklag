@@ -59,13 +59,22 @@ On macOS, if Sista is installed outside `/usr/local/lib`, pass its library direc
 make SISTA_LIBDIR=/path/to/sista/lib
 ```
 
-Install to `/usr/local/bin` with...
+Install with:
 
 ```bash
-make install
+sudo make install
 ```
 
-The executables are named `starklag` and `starklag-editor`. Set `prefix=/path` to change the install prefix; on macOS and Linux, use `DESTDIR=/path` to stage the installation. Run `make uninstall` with the same prefix to remove them.
+On macOS and Linux, this installs `starklag` and `starklag-editor` to `/usr/local/bin`.
+
+On Windows, it installs `starklag.exe` and `starklag-editor.exe` to `C:/Program Files/Starklag/bin`. Installing to `Program Files` may require an elevated shell.
+
+Set `prefix=/path` to choose another install location. On macOS and Linux, use `DESTDIR=/path` to stage the installation.
+
+```bash
+sudo make uninstall
+```
+*To remove starklag executables*
 
 ## Usage
 
