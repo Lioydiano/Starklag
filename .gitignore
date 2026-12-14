@@ -42,3 +42,4 @@ demo/*/*
 starklag
 editor
 *.exe
+*.d

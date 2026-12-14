@@ -1,25 +1,35 @@
-all: starklag editor
+CXX := g++
+CPPFLAGS += -Iinclude
+CXXFLAGS += -std=c++17 -MMD -MP
+LDLIBS += -lSista
 
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
 SISTA_LIBDIR ?= /usr/local/lib
-SISTA_RPATH = -Wl,-rpath,$(SISTA_LIBDIR)
+LDLIBS += -Wl,-rpath,$(SISTA_LIBDIR)
 endif
 
-starklag: starklag.o
-	g++ -std=c++17 $< -o $@ -lSista $(SISTA_RPATH)
+OBJECTS := build/starklag.o build/editor.o
+DEPS := $(OBJECTS:.o=.d)
 
-starklag.o: starklag.cpp stats.cpp organism.cpp dna.cpp
-	g++ -std=c++17 -c $< -o $@
+all: starklag editor
 
-editor: editor.o
-	g++ -std=c++17 $< -o $@ -lSista $(SISTA_RPATH)
+build:
+	mkdir -p build
 
-editor.o: editor.cpp starklag.cpp stats.cpp organism.cpp dna.cpp
-	g++ -std=c++17 -c $< -o $@
+build/%.o: src/%.cpp | build
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MF $(@:.o=.d) -c $< -o $@
+
+starklag: build/starklag.o
+	$(CXX) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
+editor: build/editor.o
+	$(CXX) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
+-include $(DEPS)
 
 clean:
-	rm -f starklag starklag.o
-	rm -f editor editor.o
+	rm -rf build
+	rm -f starklag editor
 
 .PHONY: clean all
