@@ -50,7 +50,6 @@ Organism::Organism(char symbol_, sista::Coordinates coordinates_, sista::ANSISet
     left = std::pow(dna->genes.at(Gene::LIFESPAN)->value, 2)*100;
     has_given_birth = false;
     this->id = id_counter++;
-    stats.age = 0;
 }
 Organism::Organism(char symbol_, sista::Coordinates coordinates_, sista::ANSISettings& settings_, DNA* dna_, Statistics stats_, bool by_reference_):
     Entity(symbol_, coordinates_, settings_), dna(dna_), stats(stats_) {
@@ -59,7 +58,6 @@ Organism::Organism(char symbol_, sista::Coordinates coordinates_, sista::ANSISet
     left = dna->genes.at(Gene::LIFESPAN)->value;
     has_given_birth = false;
     this->id = id_counter++;
-    stats.age = 0;
 }
 Organism::~Organism() {
     delete dna;
@@ -380,6 +378,20 @@ void Organism::breathe() {
         #endif
         dead_organisms.push_back(this);
     }
+}
+
+double Organism::oldAgeMortalityProbability() const {
+    constexpr double mortality_rate_scale = 10000.0;
+    constexpr double old_age_multiplier = 10.0;
+    const double base_probability =
+        std::max(dna->genes.at(Gene::MORTALITY)->value, 0) / mortality_rate_scale;
+    const int remaining_life = std::max(left, 0);
+    const int total_lifespan = stats.age + remaining_life;
+    const double age_fraction = total_lifespan > 0
+        ? static_cast<double>(stats.age) / total_lifespan
+        : 1.0;
+    return std::min(1.0,
+        base_probability * (1.0 + (old_age_multiplier - 1.0) * age_fraction));
 }
 
 

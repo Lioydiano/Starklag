@@ -5,6 +5,7 @@
 #include <iomanip>
 #include <iostream>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <string.h>
 #include <thread>
@@ -67,6 +68,12 @@ namespace {
 
     bool isInMutationHotspot(const sista::Coordinates& coordinates) {
         return coordinates.y < mutation_hotspot_rows;
+    }
+
+    bool diesOfOldAge(Organism* organism) {
+        return std::bernoulli_distribution(
+            organism->oldAgeMortalityProbability()
+        )(random_engine);
     }
 
     void mutateOrganisms() {
@@ -222,6 +229,15 @@ int main(int argc, char* argv[]) {
                 if (organism->left <= 0 || organism->health <= 0) {
                     #if DEBUG
                         debug << "Organism " << organism << " (" << organism->id << ") is dead with " << organism->health << " health and " << organism->left << " left at {" << organism->getCoordinates().y << ", " << organism->getCoordinates().x << "}" << std::endl;
+                    #endif
+                    Organism::dead_organisms.push_back(organism);
+                    continue;
+                }
+                if (diesOfOldAge(organism)) {
+                    #if DEBUG
+                        debug << "Organism " << organism << " (" << organism->id
+                              << ") died of age-related causes at age " << organism->stats.age
+                              << " with " << organism->left << " left" << std::endl;
                     #endif
                     Organism::dead_organisms.push_back(organism);
                     continue;
@@ -433,30 +449,32 @@ void loadOrganisms() {
     char comma;
     while (atmosphere >> globals::oxygen >> comma >> globals::carbon_dioxide) {}
     atmosphere.close();
-    // Load scenario from file
-    std::ifstream sklg_("organisms_set.sklg");
-    int organisms_number = 0;
-    std::string line;
-    while (getline(sklg_, line)) {
-        organisms_number++;
-    }
-    sklg_.close();
+    // Load scenario from file. A missing trailing mortality allele defaults
+    // to the current default so saves from older versions remain readable.
     std::ifstream sklg("organisms_set.sklg");
-    for (int i = 0; i < organisms_number; i++) {
+    std::string line;
+    while (std::getline(sklg, line)) {
+        std::istringstream record(line);
         Organism* organism;
         // Format: id, symbol, foreground, background, ...
         int id, foreground, background;
         char symbol;
-        sklg >> id >> symbol >> foreground >> background;
+        if (!(record >> id >> symbol >> foreground >> background)) {
+            continue;
+        }
         // ..., y, x, age, left, health, ...
         sista::Coordinates coord;
         int age, left, health;
-        sklg >> coord.y >> coord.x >> age >> left >> health;
+        if (!(record >> coord.y >> coord.x >> age >> left >> health)) {
+            continue;
+        }
         // ..., DNA, ...
         DNA* dna = new DNA(true);
         for (Gene gene : genes) {
-            int value;
-            sklg >> value;
+            int stored_value;
+            const int value = record >> stored_value
+                ? stored_value
+                : default_allele_value.at(gene);
             Allele* allele = new Allele(gene, value);
             dna->alleles.push_back(allele);
             dna->genes[gene] = allele;
