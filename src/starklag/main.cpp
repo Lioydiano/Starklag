@@ -61,6 +61,71 @@ void input(bool&, bool&);
 bool isDead(Organism*);
 int freeSpacesAround(Organism*);
 
+namespace {
+    constexpr int mutation_hotspot_count = 3;
+    constexpr int mutation_hotspot_radius = 3;
+    constexpr double mutation_hotspot_multiplier = 20.0;
+
+    std::vector<sista::Coordinates> createMutationHotspots() {
+        std::vector<sista::Coordinates> hotspots;
+        std::uniform_int_distribution<int> y_distribution(0, 29);
+        std::uniform_int_distribution<int> x_distribution(0, 49);
+        for (int i = 0; i < mutation_hotspot_count; ++i) {
+            hotspots.emplace_back(
+                y_distribution(random_engine),
+                x_distribution(random_engine)
+            );
+        }
+        return hotspots;
+    }
+
+    bool isInMutationHotspot(
+        const sista::Coordinates& coordinates,
+        const std::vector<sista::Coordinates>& hotspots
+    ) {
+        return std::any_of(
+            hotspots.begin(), hotspots.end(),
+            [&coordinates](const sista::Coordinates& hotspot) {
+                return std::abs(static_cast<int>(coordinates.y) - hotspot.y) +
+                           std::abs(static_cast<int>(coordinates.x) - hotspot.x) <=
+                       mutation_hotspot_radius;
+            }
+        );
+    }
+
+    void mutateOrganisms(const std::vector<sista::Coordinates>& hotspots) {
+        for (Organism* organism : Organism::organisms) {
+            if (organism == nullptr || isDead(organism)) {
+                continue;
+            }
+
+            const double mutation_probability = isInMutationHotspot(
+                organism->getCoordinates(), hotspots
+            )
+                ? std::min(1.0, MUTATION_RATE.p() * mutation_hotspot_multiplier)
+                : MUTATION_RATE.p();
+            if (std::bernoulli_distribution(mutation_probability)(random_engine)) {
+                organism->dna->rational_mutate();
+            }
+        }
+    }
+
+    void printMutationHotspots(
+        sista::Cursor& cursor,
+        const std::vector<sista::Coordinates>& hotspots
+    ) {
+        cursor.goTo({32, 5});
+        std::cout << "Mutation hotspots (radius " << mutation_hotspot_radius
+                  << ", " << mutation_hotspot_multiplier << "x chance): ";
+        for (std::size_t i = 0; i < hotspots.size(); ++i) {
+            if (i != 0) {
+                std::cout << ", ";
+            }
+            std::cout << '{' << hotspots[i].y << ", " << hotspots[i].x << '}';
+        }
+    }
+}
+
 
 int main(int argc, char* argv[]) {
     #ifdef __APPLE__
@@ -146,6 +211,8 @@ int main(int argc, char* argv[]) {
             field_.addPawn(std::shared_ptr<sista::Pawn>(food, [](sista::Pawn*){}));
         }
     }
+
+    const std::vector<sista::Coordinates> mutation_hotspots = createMutationHotspots();
 
     // Start the simulation
     sista::clearScreen();
@@ -240,16 +307,7 @@ int main(int argc, char* argv[]) {
                 }
             }
             // All organisms may mutate
-            for (Organism* organism : Organism::organisms) {
-                if (organism == nullptr) {
-                    continue;
-                }
-                if (isDead(organism)) {
-                    continue;
-                }
-                if (MUTATION_RATE(random_engine))
-                    organism->dna->rational_mutate();
-            }
+            mutateOrganisms(mutation_hotspots);
             // Clean the dead organisms
             for (Organism* organism : Organism::dead_organisms) {
                 Organism::organisms.erase(std::remove(Organism::organisms.begin(), Organism::organisms.end(), organism), Organism::organisms.end());
@@ -332,6 +390,7 @@ int main(int argc, char* argv[]) {
             cursor.goTo({31, 5});
             std::cout << "Oxygen: " << globals::oxygen << "   ";
             std::cout << "Carbon dioxide: " << globals::carbon_dioxide << "   ";
+            printMutationHotspots(cursor, mutation_hotspots);
             std::cout << std::flush;
             if (quit) {
                 break;
