@@ -85,7 +85,7 @@ namespace {
     }
 
     void printMutationHotspot(sista::Cursor& cursor) {
-        cursor.goTo({32, 5});
+        cursor.goTo({32, 0});
         std::cout << "Mutation hotspot: first " << mutation_hotspot_rows << " rows"
                   << ", " << mutation_hotspot_multiplier << "x mutation chance";
     }
