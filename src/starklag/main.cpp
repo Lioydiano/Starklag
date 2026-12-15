@@ -347,13 +347,13 @@ int main(int argc, char* argv[]) {
                 std::cout << '{';
                 for (std::size_t gene = 0; gene < genes.size(); ++gene) {
                     if (gene != 0) {
-                        std::cout << ':';
+                        std::cout << " :";
                     }
                     std::cout << std::setw(3)
                               << organism->dna->genes.at(genes[gene])->value;
                 }
                 sista::Coordinates coordinates = organism->getCoordinates();
-                std::cout << "}  {" << coordinates.y << ", " << coordinates.x << "}";
+                std::cout << " }  {" << coordinates.y << ", " << coordinates.x << "}";
                 displayed_organisms++;
             }
 
