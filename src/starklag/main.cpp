@@ -61,6 +61,36 @@ void input(bool&, bool&);
 bool isDead(Organism*);
 int freeSpacesAround(Organism*);
 
+namespace {
+    constexpr int mutation_hotspot_rows = 5;
+    constexpr double mutation_hotspot_multiplier = 20.0;
+
+    bool isInMutationHotspot(const sista::Coordinates& coordinates) {
+        return coordinates.y < mutation_hotspot_rows;
+    }
+
+    void mutateOrganisms() {
+        for (Organism* organism : Organism::organisms) {
+            if (organism == nullptr || isDead(organism)) {
+                continue;
+            }
+
+            const double mutation_probability = isInMutationHotspot(organism->getCoordinates())
+                ? std::min(1.0, MUTATION_RATE.p() * mutation_hotspot_multiplier)
+                : MUTATION_RATE.p();
+            if (std::bernoulli_distribution(mutation_probability)(random_engine)) {
+                organism->dna->rational_mutate();
+            }
+        }
+    }
+
+    void printMutationHotspot(sista::Cursor& cursor) {
+        cursor.goTo({32, 0});
+        std::cout << "Mutation hotspot: first " << mutation_hotspot_rows << " rows"
+                  << ", " << mutation_hotspot_multiplier << "x mutation chance";
+    }
+}
+
 
 int main(int argc, char* argv[]) {
     #ifdef __APPLE__
@@ -240,16 +270,7 @@ int main(int argc, char* argv[]) {
                 }
             }
             // All organisms may mutate
-            for (Organism* organism : Organism::organisms) {
-                if (organism == nullptr) {
-                    continue;
-                }
-                if (isDead(organism)) {
-                    continue;
-                }
-                if (MUTATION_RATE(random_engine))
-                    organism->dna->rational_mutate();
-            }
+            mutateOrganisms();
             // Clean the dead organisms
             for (Organism* organism : Organism::dead_organisms) {
                 Organism::organisms.erase(std::remove(Organism::organisms.begin(), Organism::organisms.end(), organism), Organism::organisms.end());
@@ -332,6 +353,7 @@ int main(int argc, char* argv[]) {
             cursor.goTo({31, 5});
             std::cout << "Oxygen: " << globals::oxygen << "   ";
             std::cout << "Carbon dioxide: " << globals::carbon_dioxide << "   ";
+            printMutationHotspot(cursor);
             std::cout << std::flush;
             if (quit) {
                 break;
