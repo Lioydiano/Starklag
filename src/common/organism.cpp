@@ -382,7 +382,7 @@ void Organism::breathe() {
 
 double Organism::oldAgeMortalityProbability() const {
     constexpr double mortality_rate_scale = 10000.0;
-    constexpr double old_age_multiplier = 10.0;
+    constexpr double old_age_multiplier = 3.0;
     const double base_probability =
         std::max(dna->genes.at(Gene::MORTALITY)->value, 0) / mortality_rate_scale;
     const int remaining_life = std::max(left, 0);
