@@ -265,7 +265,6 @@ int main(int argc, char* argv[]) {
             #endif
             constexpr std::size_t max_listed_organisms = 28;
             const std::size_t population_size = Organism::organisms.size();
-            const std::size_t listed_count = std::min(population_size, max_listed_organisms);
             cursor.goTo({0, 54});
             std::cout << "Organisms: " << population_size;
             if (population_size > max_listed_organisms) {
@@ -309,11 +308,12 @@ int main(int argc, char* argv[]) {
                           << std::setw(5) << organism->health
                           << std::setw(6) << organism->left << "  ";
                 std::cout << '{';
-                for (std::size_t gene = 0; gene < organism->dna->alleles.size(); ++gene) {
+                for (std::size_t gene = 0; gene < genes.size(); ++gene) {
                     if (gene != 0) {
                         std::cout << ':';
                     }
-                    std::cout << std::setw(3) << organism->dna->alleles[gene]->value;
+                    std::cout << std::setw(3)
+                              << organism->dna->genes.at(genes[gene])->value;
                 }
                 sista::Coordinates coordinates = organism->getCoordinates();
                 std::cout << "}  {" << coordinates.y << ", " << coordinates.x << "}";
