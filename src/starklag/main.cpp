@@ -62,46 +62,20 @@ bool isDead(Organism*);
 int freeSpacesAround(Organism*);
 
 namespace {
-    constexpr int mutation_hotspot_count = 3;
-    constexpr int mutation_hotspot_radius = 3;
+    constexpr int mutation_hotspot_rows = 5;
     constexpr double mutation_hotspot_multiplier = 20.0;
 
-    std::vector<sista::Coordinates> createMutationHotspots() {
-        std::vector<sista::Coordinates> hotspots;
-        std::uniform_int_distribution<int> y_distribution(0, 29);
-        std::uniform_int_distribution<int> x_distribution(0, 49);
-        for (int i = 0; i < mutation_hotspot_count; ++i) {
-            hotspots.emplace_back(
-                y_distribution(random_engine),
-                x_distribution(random_engine)
-            );
-        }
-        return hotspots;
+    bool isInMutationHotspot(const sista::Coordinates& coordinates) {
+        return coordinates.y < mutation_hotspot_rows;
     }
 
-    bool isInMutationHotspot(
-        const sista::Coordinates& coordinates,
-        const std::vector<sista::Coordinates>& hotspots
-    ) {
-        return std::any_of(
-            hotspots.begin(), hotspots.end(),
-            [&coordinates](const sista::Coordinates& hotspot) {
-                return std::abs(static_cast<int>(coordinates.y) - hotspot.y) +
-                           std::abs(static_cast<int>(coordinates.x) - hotspot.x) <=
-                       mutation_hotspot_radius;
-            }
-        );
-    }
-
-    void mutateOrganisms(const std::vector<sista::Coordinates>& hotspots) {
+    void mutateOrganisms() {
         for (Organism* organism : Organism::organisms) {
             if (organism == nullptr || isDead(organism)) {
                 continue;
             }
 
-            const double mutation_probability = isInMutationHotspot(
-                organism->getCoordinates(), hotspots
-            )
+            const double mutation_probability = isInMutationHotspot(organism->getCoordinates())
                 ? std::min(1.0, MUTATION_RATE.p() * mutation_hotspot_multiplier)
                 : MUTATION_RATE.p();
             if (std::bernoulli_distribution(mutation_probability)(random_engine)) {
@@ -110,19 +84,10 @@ namespace {
         }
     }
 
-    void printMutationHotspots(
-        sista::Cursor& cursor,
-        const std::vector<sista::Coordinates>& hotspots
-    ) {
+    void printMutationHotspot(sista::Cursor& cursor) {
         cursor.goTo({32, 5});
-        std::cout << "Mutation hotspots (radius " << mutation_hotspot_radius
-                  << ", " << mutation_hotspot_multiplier << "x chance): ";
-        for (std::size_t i = 0; i < hotspots.size(); ++i) {
-            if (i != 0) {
-                std::cout << ", ";
-            }
-            std::cout << '{' << hotspots[i].y << ", " << hotspots[i].x << '}';
-        }
+        std::cout << "Mutation hotspot: first " << mutation_hotspot_rows << " rows"
+                  << ", " << mutation_hotspot_multiplier << "x mutation chance";
     }
 }
 
@@ -211,8 +176,6 @@ int main(int argc, char* argv[]) {
             field_.addPawn(std::shared_ptr<sista::Pawn>(food, [](sista::Pawn*){}));
         }
     }
-
-    const std::vector<sista::Coordinates> mutation_hotspots = createMutationHotspots();
 
     // Start the simulation
     sista::clearScreen();
@@ -307,7 +270,7 @@ int main(int argc, char* argv[]) {
                 }
             }
             // All organisms may mutate
-            mutateOrganisms(mutation_hotspots);
+            mutateOrganisms();
             // Clean the dead organisms
             for (Organism* organism : Organism::dead_organisms) {
                 Organism::organisms.erase(std::remove(Organism::organisms.begin(), Organism::organisms.end(), organism), Organism::organisms.end());
@@ -390,7 +353,7 @@ int main(int argc, char* argv[]) {
             cursor.goTo({31, 5});
             std::cout << "Oxygen: " << globals::oxygen << "   ";
             std::cout << "Carbon dioxide: " << globals::carbon_dioxide << "   ";
-            printMutationHotspots(cursor, mutation_hotspots);
+            printMutationHotspot(cursor);
             std::cout << std::flush;
             if (quit) {
                 break;
