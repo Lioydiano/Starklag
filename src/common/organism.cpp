@@ -11,7 +11,7 @@
 #define DEBUG 1
 
 
-std::bernoulli_distribution breeding_probability(0.1);
+std::bernoulli_distribution breeding_probability(0.02);
 std::bernoulli_distribution attack_probability(0.3);
 sista::Field* field = nullptr;
 #if DEBUG
@@ -141,9 +141,10 @@ void Organism::meet(Organism* other) {
     } else {
         if (areAirConditionsGood(this)) {
             if (areAirConditionsGood(other)) {
-                this->breed(other); // Full probability of breeding when the atmosphere is perfect for both
-            } else if (breeding_probability(random_engine) || breeding_probability(random_engine)) {
-                this->breed(other); // 60% probability of breeding when the atmosphere is perfect for this organism
+                if (breeding_probability(random_engine))
+                    this->breed(other);
+            } else if (breeding_probability(random_engine) && breeding_probability(random_engine)) {
+                this->breed(other);
             }
         } else if (breeding_probability(random_engine)) {
             this->breed(other);
