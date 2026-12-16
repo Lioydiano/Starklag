@@ -199,6 +199,7 @@ int main(int argc, char* argv[]) {
             while (paused) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(10));
             }
+            globals::simulation_tick = _ * 10 + i;
             // All the organisms may move
             for (std::vector<Organism*>::iterator it = Organism::organisms.begin(); it != Organism::organisms.end(); it++) {
                 if (*it == nullptr) {

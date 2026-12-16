@@ -11,7 +11,7 @@
 #define DEBUG 1
 
 
-std::bernoulli_distribution breeding_probability(0.02);
+std::bernoulli_distribution breeding_probability(0.2);
 std::bernoulli_distribution attack_probability(0.3);
 sista::Field* field = nullptr;
 #if DEBUG
@@ -20,7 +20,42 @@ sista::Field* field = nullptr;
 namespace globals {
     int oxygen;
     int carbon_dioxide;
+    int simulation_tick = 0;
 };
+
+namespace {
+    constexpr int early_breeding_duration_ticks = 100;
+    constexpr double early_breeding_multiplier = 2.0;
+
+    /**
+     * @brief Roll whether an encounter leads to breeding.
+     *
+     * The chance starts at twice the base probability and decreases linearly
+     * to the base probability over the first 100 simulation ticks. Air quality
+     * then scales that chance: 1.5 when both organisms have good air, 1.0 when
+     * only one does, and 0.5 when neither does.
+     *
+     * Formula: `min(1, base_probability * (2 - min(tick / 100, 1)) *
+     *             air_quality_multiplier)`.
+     *
+     * @param air_quality_multiplier The multiplier selected from both organisms'
+     *        air conditions.
+     * @return True when breeding is selected for this encounter.
+     */
+    bool breedingAttemptSucceeds(double air_quality_multiplier) {
+        const double progress = std::min(
+            1.0,
+            static_cast<double>(globals::simulation_tick) / early_breeding_duration_ticks
+        );
+        const double multiplier = early_breeding_multiplier -
+            (early_breeding_multiplier - 1.0) * progress;
+        const double probability = std::min(
+            1.0,
+            breeding_probability.p() * multiplier * air_quality_multiplier
+        );
+        return std::bernoulli_distribution(probability)(random_engine);
+    }
+}
 
 
 Entity::Entity(char symbol_, sista::Coordinates coordinates_, sista::ANSISettings settings_):
@@ -139,14 +174,14 @@ void Organism::meet(Organism* other) {
     if (attack_probability(random_engine)) {
         this->attack(other);
     } else {
-        if (areAirConditionsGood(this)) {
-            if (areAirConditionsGood(other)) {
-                if (breeding_probability(random_engine))
-                    this->breed(other);
-            } else if (breeding_probability(random_engine) && breeding_probability(random_engine)) {
-                this->breed(other);
-            }
-        } else if (breeding_probability(random_engine)) {
+        const bool this_air_is_good = areAirConditionsGood(this);
+        const bool other_air_is_good = areAirConditionsGood(other);
+        const double air_quality_multiplier = this_air_is_good && other_air_is_good
+            ? 1.5
+            : this_air_is_good || other_air_is_good
+                ? 1.0
+                : 0.5;
+        if (breedingAttemptSucceeds(air_quality_multiplier)) {
             this->breed(other);
         }
     }

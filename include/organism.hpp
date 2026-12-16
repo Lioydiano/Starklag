@@ -73,4 +73,5 @@ extern std::ofstream debug;
 namespace globals {
     extern int oxygen;
     extern int carbon_dioxide;
+    extern int simulation_tick;
 }
