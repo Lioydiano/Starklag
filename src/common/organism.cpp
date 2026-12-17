@@ -11,7 +11,7 @@
 #define DEBUG 1
 
 
-std::bernoulli_distribution breeding_probability(0.1);
+std::bernoulli_distribution breeding_probability(0.05);
 std::bernoulli_distribution attack_probability(0.3);
 sista::Field* field = nullptr;
 #if DEBUG
@@ -20,7 +20,42 @@ sista::Field* field = nullptr;
 namespace globals {
     int oxygen;
     int carbon_dioxide;
+    int simulation_tick = 0;
 };
+
+namespace {
+    constexpr int early_breeding_duration_ticks = 200;
+    constexpr double early_breeding_multiplier = 10.0;
+
+    /**
+     * @brief Roll whether an encounter leads to breeding.
+     *
+     * The chance starts at ten times the base probability and decreases linearly
+     * to the base probability over the first 100 simulation ticks. Air quality
+     * then scales that chance: 1.5 when both organisms have good air, 1.0 when
+     * only one does, and 0.5 when neither does.
+     *
+     * Formula: `min(1, base_probability * (10 - 9 * min(tick / 100, 1)) *
+     *             air_quality_multiplier)`.
+     *
+     * @param air_quality_multiplier The multiplier selected from both organisms'
+     *        air conditions.
+     * @return True when breeding is selected for this encounter.
+     */
+    bool breedingAttemptSucceeds(double air_quality_multiplier) {
+        const double progress = std::min(
+            1.0,
+            static_cast<double>(globals::simulation_tick) / early_breeding_duration_ticks
+        );
+        const double multiplier = early_breeding_multiplier -
+            (early_breeding_multiplier - 1.0) * progress;
+        const double probability = std::min(
+            1.0,
+            breeding_probability.p() * multiplier * air_quality_multiplier
+        );
+        return std::bernoulli_distribution(probability)(random_engine);
+    }
+}
 
 
 Entity::Entity(char symbol_, sista::Coordinates coordinates_, sista::ANSISettings settings_):
@@ -50,7 +85,6 @@ Organism::Organism(char symbol_, sista::Coordinates coordinates_, sista::ANSISet
     left = std::pow(dna->genes.at(Gene::LIFESPAN)->value, 2)*100;
     has_given_birth = false;
     this->id = id_counter++;
-    stats.age = 0;
 }
 Organism::Organism(char symbol_, sista::Coordinates coordinates_, sista::ANSISettings& settings_, DNA* dna_, Statistics stats_, bool by_reference_):
     Entity(symbol_, coordinates_, settings_), dna(dna_), stats(stats_) {
@@ -59,7 +93,6 @@ Organism::Organism(char symbol_, sista::Coordinates coordinates_, sista::ANSISet
     left = dna->genes.at(Gene::LIFESPAN)->value;
     has_given_birth = false;
     this->id = id_counter++;
-    stats.age = 0;
 }
 Organism::~Organism() {
     delete dna;
@@ -141,13 +174,14 @@ void Organism::meet(Organism* other) {
     if (attack_probability(random_engine)) {
         this->attack(other);
     } else {
-        if (areAirConditionsGood(this)) {
-            if (areAirConditionsGood(other)) {
-                this->breed(other); // Full probability of breeding when the atmosphere is perfect for both
-            } else if (breeding_probability(random_engine) || breeding_probability(random_engine)) {
-                this->breed(other); // 60% probability of breeding when the atmosphere is perfect for this organism
-            }
-        } else if (breeding_probability(random_engine)) {
+        const bool this_air_is_good = areAirConditionsGood(this);
+        const bool other_air_is_good = areAirConditionsGood(other);
+        const double air_quality_multiplier = this_air_is_good && other_air_is_good
+            ? 1.5
+            : this_air_is_good || other_air_is_good
+                ? 1.0
+                : 0.5;
+        if (breedingAttemptSucceeds(air_quality_multiplier)) {
             this->breed(other);
         }
     }
@@ -273,6 +307,9 @@ void Organism::attack(Organism* other) {
             damage_done += std::max(other_defense, 0);
             damage_taken += std::max(this_defense, 0);
 
+            if (damage_done == 0 && damage_taken == 0) {
+                return; // Neither organism can damage the other.
+            }
             while (health > 0 && other->health > 0) {
                 health -= damage_taken;
                 other->health -= damage_done;
@@ -380,6 +417,20 @@ void Organism::breathe() {
         #endif
         dead_organisms.push_back(this);
     }
+}
+
+double Organism::oldAgeMortalityProbability() const {
+    constexpr double mortality_rate_scale = 10000.0;
+    constexpr double old_age_multiplier = 10.0;
+    const double base_probability =
+        std::max(dna->genes.at(Gene::MORTALITY)->value, 0) / mortality_rate_scale;
+    const int remaining_life = std::max(left, 0);
+    const int total_lifespan = stats.age + remaining_life;
+    const double age_fraction = total_lifespan > 0
+        ? static_cast<double>(stats.age) / total_lifespan
+        : 1.0;
+    return std::min(1.0,
+        base_probability * (1.0 + (old_age_multiplier - 1.0) * age_fraction));
 }
 
 

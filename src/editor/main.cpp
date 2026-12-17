@@ -222,7 +222,7 @@ void geneticEditor(DNA* dna) {
         if (gene < 0) {
             break;
         }
-        if (gene > 8) { // Gene::BREATH
+        if (gene >= static_cast<int>(genes.size())) {
             continue;
         }
         Gene gene_ = (Gene)gene;

@@ -5,6 +5,7 @@
 #include <iomanip>
 #include <iostream>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <string.h>
 #include <thread>
@@ -67,6 +68,12 @@ namespace {
 
     bool isInMutationHotspot(const sista::Coordinates& coordinates) {
         return coordinates.y < mutation_hotspot_rows;
+    }
+
+    bool diesOfOldAge(Organism* organism) {
+        return std::bernoulli_distribution(
+            organism->oldAgeMortalityProbability()
+        )(random_engine);
     }
 
     void mutateOrganisms() {
@@ -192,12 +199,17 @@ int main(int argc, char* argv[]) {
             while (paused) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(10));
             }
+            globals::simulation_tick = _ * 10 + i;
             // All the organisms may move
-            for (std::vector<Organism*>::iterator it = Organism::organisms.begin(); it != Organism::organisms.end(); it++) {
-                if (*it == nullptr) {
+            // move() can breed and append to organisms, so iterate the tick-start population by index.
+            const std::size_t organisms_at_tick_start = Organism::organisms.size();
+            for (std::size_t organism_index = 0;
+                 organism_index < organisms_at_tick_start;
+                 ++organism_index) {
+                Organism* organism = Organism::organisms[organism_index];
+                if (organism == nullptr) {
                     continue;
                 }
-                Organism* organism = *it;
                 if (isDead(organism)) {
                     #if DEBUG
                         debug << "Organism " << organism << " (" << organism->id << ") is [already] dead with " << organism->health << " health and " << organism->left << " left at {" << organism->getCoordinates().y << ", " << organism->getCoordinates().x << "}" << std::endl;
@@ -222,6 +234,15 @@ int main(int argc, char* argv[]) {
                 if (organism->left <= 0 || organism->health <= 0) {
                     #if DEBUG
                         debug << "Organism " << organism << " (" << organism->id << ") is dead with " << organism->health << " health and " << organism->left << " left at {" << organism->getCoordinates().y << ", " << organism->getCoordinates().x << "}" << std::endl;
+                    #endif
+                    Organism::dead_organisms.push_back(organism);
+                    continue;
+                }
+                if (diesOfOldAge(organism)) {
+                    #if DEBUG
+                        debug << "Organism " << organism << " (" << organism->id
+                              << ") died of age-related causes at age " << organism->stats.age
+                              << " with " << organism->left << " left" << std::endl;
                     #endif
                     Organism::dead_organisms.push_back(organism);
                     continue;
@@ -277,7 +298,7 @@ int main(int argc, char* argv[]) {
                 field->removePawn(organism->getCoordinates());
             }
             Organism::dead_organisms.clear(); // I hope this doesn't cause a memory leak
-            std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
             #if __linux__ or __APPLE__
                 sista::resetAnsi();
                 sista::clearScreen();
@@ -331,13 +352,13 @@ int main(int argc, char* argv[]) {
                 std::cout << '{';
                 for (std::size_t gene = 0; gene < genes.size(); ++gene) {
                     if (gene != 0) {
-                        std::cout << ':';
+                        std::cout << " :";
                     }
                     std::cout << std::setw(3)
                               << organism->dna->genes.at(genes[gene])->value;
                 }
                 sista::Coordinates coordinates = organism->getCoordinates();
-                std::cout << "}  {" << coordinates.y << ", " << coordinates.x << "}";
+                std::cout << " }  {" << coordinates.y << ", " << coordinates.x << "}";
                 displayed_organisms++;
             }
 
@@ -433,30 +454,32 @@ void loadOrganisms() {
     char comma;
     while (atmosphere >> globals::oxygen >> comma >> globals::carbon_dioxide) {}
     atmosphere.close();
-    // Load scenario from file
-    std::ifstream sklg_("organisms_set.sklg");
-    int organisms_number = 0;
-    std::string line;
-    while (getline(sklg_, line)) {
-        organisms_number++;
-    }
-    sklg_.close();
+    // Load scenario from file. A missing trailing mortality allele defaults
+    // to the current default so saves from older versions remain readable.
     std::ifstream sklg("organisms_set.sklg");
-    for (int i = 0; i < organisms_number; i++) {
+    std::string line;
+    while (std::getline(sklg, line)) {
+        std::istringstream record(line);
         Organism* organism;
         // Format: id, symbol, foreground, background, ...
         int id, foreground, background;
         char symbol;
-        sklg >> id >> symbol >> foreground >> background;
+        if (!(record >> id >> symbol >> foreground >> background)) {
+            continue;
+        }
         // ..., y, x, age, left, health, ...
         sista::Coordinates coord;
         int age, left, health;
-        sklg >> coord.y >> coord.x >> age >> left >> health;
+        if (!(record >> coord.y >> coord.x >> age >> left >> health)) {
+            continue;
+        }
         // ..., DNA, ...
         DNA* dna = new DNA(true);
         for (Gene gene : genes) {
-            int value;
-            sklg >> value;
+            int stored_value;
+            const int value = record >> stored_value
+                ? stored_value
+                : default_allele_value.at(gene);
             Allele* allele = new Allele(gene, value);
             dna->alleles.push_back(allele);
             dna->genes[gene] = allele;

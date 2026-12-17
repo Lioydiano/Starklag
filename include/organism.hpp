@@ -58,6 +58,7 @@ public:
     void eat(Food*);
 
     void breathe();
+    double oldAgeMortalityProbability() const;
 
     bool breedable(const Organism*) const; // Check if the two organisms can breed [depends on DNA]
 }; // Doesn't inherit from sista::Pawn, which will be put in attributes
@@ -72,4 +73,5 @@ extern std::ofstream debug;
 namespace globals {
     extern int oxygen;
     extern int carbon_dioxide;
+    extern int simulation_tick;
 }

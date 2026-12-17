@@ -11,7 +11,8 @@ std::unordered_map<Gene, int> default_allele_value = {
     {SPEED, Speed::SLOW}, {STRENGTH, Strength::WEAK},
     {FERTILITY, Fertility::LOW}, {NATURE, Nature::PASSIVE},
     {LIFESPAN, LifeSpan::AVERAGE}, {ATTACK, 1}, {DEFENSE, 1},
-    {VISION, Vision::NEAR}, {BREATH, Breath::ANAEROBIC}
+    {VISION, Vision::NEAR}, {BREATH, Breath::ANAEROBIC},
+    {MORTALITY, 10} // one unit represents 0.01% probability per tick
 };
 std::unordered_map<Gene, std::vector<int>> possible_random_allele_values = {
     {SPEED, {Speed::SLOW, Speed::MEDIUM, Speed::FAST}},
@@ -21,18 +22,19 @@ std::unordered_map<Gene, std::vector<int>> possible_random_allele_values = {
     {LIFESPAN, {LifeSpan::SHORT_, LifeSpan::AVERAGE, LifeSpan::LONG_}},
     {ATTACK, {1, 2, 3}}, {DEFENSE, {1, 2, 3}},
     {VISION, {Vision::NEAR, Vision::CLEAR, Vision::FAR}},
-    {BREATH, {Breath::PHOTOAUTOTROPH, Breath::ANAEROBIC, Breath::AEROBIC}}
+    {BREATH, {Breath::PHOTOAUTOTROPH, Breath::ANAEROBIC, Breath::AEROBIC}},
+    {MORTALITY, {0, 5, 10, 20}}
 };
 std::vector<Gene> genes = {
     SPEED, STRENGTH, FERTILITY, NATURE,
-    LIFESPAN, ATTACK, DEFENSE, VISION, BREATH
+    LIFESPAN, ATTACK, DEFENSE, VISION, BREATH, MORTALITY
 };
 std::unordered_map<Gene, std::string> gene_to_string = {
     {Gene::SPEED, "speed"}, {Gene::STRENGTH, "strength"},
     {Gene::FERTILITY, "fertility"}, {Gene::NATURE, "nature"},
     {Gene::LIFESPAN, "lifespan"}, {Gene::ATTACK, "attack"},
     {Gene::DEFENSE, "defense"}, {Gene::VISION, "vision"},
-    {Gene::BREATH, "breath"}
+    {Gene::BREATH, "breath"}, {Gene::MORTALITY, "mortality"}
 };
 std::unordered_map<Gene, std::unordered_map<int, std::string>> allele_to_string = {
     {Gene::SPEED, {{Speed::SLOW, "slow"}, {Speed::MEDIUM, "medium"}, {Speed::FAST, "fast"}}},
@@ -43,7 +45,8 @@ std::unordered_map<Gene, std::unordered_map<int, std::string>> allele_to_string 
     {Gene::ATTACK, {{1, "weak"}, {2, "moderate"}, {3, "strong"}}},
     {Gene::DEFENSE, {{1, "weak"}, {2, "moderate"}, {3, "strong"}}},
     {Gene::VISION, {{Vision::NEAR, "near"}, {Vision::CLEAR, "clear"}, {Vision::FAR, "far"}}},
-    {Gene::BREATH, {{Breath::PHOTOAUTOTROPH, "photoautotroph"}, {Breath::ANAEROBIC, "anaerobic"}, {Breath::AEROBIC, "aerobic"}}}
+    {Gene::BREATH, {{Breath::PHOTOAUTOTROPH, "photoautotroph"}, {Breath::ANAEROBIC, "anaerobic"}, {Breath::AEROBIC, "aerobic"}}},
+    {Gene::MORTALITY, {{0, "0%/tick"}, {5, "0.05%/tick"}, {10, "0.1%/tick"}, {20, "0.2%/tick"}}}
 };
 
 
@@ -52,7 +55,9 @@ Allele::Allele(Gene name_): name(name_), value(default_allele_value.at(name_)) {
 
 void Allele::rational_mutate() {
     value += MUTATION_AMOUNT(random_engine);
-    if (name != Gene::BREATH)
+    if (name == Gene::MORTALITY)
+        value = std::max(value, 0);
+    else if (name != Gene::BREATH)
         value = std::abs(value);
     if (name == Gene::LIFESPAN)
         value = std::max(value, (int)LifeSpan::SHORT_);
