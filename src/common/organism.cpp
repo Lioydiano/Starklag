@@ -11,7 +11,7 @@
 #define DEBUG 1
 
 
-std::bernoulli_distribution breeding_probability(0.2);
+std::bernoulli_distribution breeding_probability(0.02);
 std::bernoulli_distribution attack_probability(0.3);
 sista::Field* field = nullptr;
 #if DEBUG
@@ -25,17 +25,17 @@ namespace globals {
 
 namespace {
     constexpr int early_breeding_duration_ticks = 100;
-    constexpr double early_breeding_multiplier = 2.0;
+    constexpr double early_breeding_multiplier = 10.0;
 
     /**
      * @brief Roll whether an encounter leads to breeding.
      *
-     * The chance starts at twice the base probability and decreases linearly
+     * The chance starts at ten times the base probability and decreases linearly
      * to the base probability over the first 100 simulation ticks. Air quality
      * then scales that chance: 1.5 when both organisms have good air, 1.0 when
      * only one does, and 0.5 when neither does.
      *
-     * Formula: `min(1, base_probability * (2 - min(tick / 100, 1)) *
+     * Formula: `min(1, base_probability * (10 - 9 * min(tick / 100, 1)) *
      *             air_quality_multiplier)`.
      *
      * @param air_quality_multiplier The multiplier selected from both organisms'
