@@ -201,11 +201,15 @@ int main(int argc, char* argv[]) {
             }
             globals::simulation_tick = _ * 10 + i;
             // All the organisms may move
-            for (std::vector<Organism*>::iterator it = Organism::organisms.begin(); it != Organism::organisms.end(); it++) {
-                if (*it == nullptr) {
+            // move() can breed and append to organisms, so iterate the tick-start population by index.
+            const std::size_t organisms_at_tick_start = Organism::organisms.size();
+            for (std::size_t organism_index = 0;
+                 organism_index < organisms_at_tick_start;
+                 ++organism_index) {
+                Organism* organism = Organism::organisms[organism_index];
+                if (organism == nullptr) {
                     continue;
                 }
-                Organism* organism = *it;
                 if (isDead(organism)) {
                     #if DEBUG
                         debug << "Organism " << organism << " (" << organism->id << ") is [already] dead with " << organism->health << " health and " << organism->left << " left at {" << organism->getCoordinates().y << ", " << organism->getCoordinates().x << "}" << std::endl;
@@ -294,7 +298,7 @@ int main(int argc, char* argv[]) {
                 field->removePawn(organism->getCoordinates());
             }
             Organism::dead_organisms.clear(); // I hope this doesn't cause a memory leak
-            std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
             #if __linux__ or __APPLE__
                 sista::resetAnsi();
                 sista::clearScreen();
