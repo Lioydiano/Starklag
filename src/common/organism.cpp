@@ -307,6 +307,9 @@ void Organism::attack(Organism* other) {
             damage_done += std::max(other_defense, 0);
             damage_taken += std::max(this_defense, 0);
 
+            if (damage_done == 0 && damage_taken == 0) {
+                return; // Neither organism can damage the other.
+            }
             while (health > 0 && other->health > 0) {
                 health -= damage_taken;
                 other->health -= damage_done;
