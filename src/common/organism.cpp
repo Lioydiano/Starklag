@@ -11,7 +11,7 @@
 #define DEBUG 1
 
 
-std::bernoulli_distribution breeding_probability(0.02);
+std::bernoulli_distribution breeding_probability(0.05);
 std::bernoulli_distribution attack_probability(0.3);
 sista::Field* field = nullptr;
 #if DEBUG
@@ -24,7 +24,7 @@ namespace globals {
 };
 
 namespace {
-    constexpr int early_breeding_duration_ticks = 100;
+    constexpr int early_breeding_duration_ticks = 200;
     constexpr double early_breeding_multiplier = 10.0;
 
     /**
